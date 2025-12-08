@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto bg-white p-8 rounded-xl shadow-md">
+    <h2 class="text-2xl font-bold mb-6">
+        {% if station %} Edit Station {% else %} Add New Station {% endif %}
+    </h2>
+
+    <form method="POST">
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-bold mb-1">Station Name</label>
+                <input type="text" name="name" value="{{ station.name if station else '' }}" class="w-full border p-2 rounded" placeholder="e.g. Shell Highway" required>
+            </div>
+            <div>
+                <label class="block text-sm font-bold mb-1">Address</label>
+                <input type="text" name="address" value="{{ station.address if station else '' }}" class="w-full border p-2 rounded" placeholder="e.g. 123 Main St" required>
+            </div>
+            
+            <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                <label class="block text-sm font-bold mb-2 text-blue-800">Location Coordinates</label>
+                
+                <div class="grid grid-cols-2 gap-4 mb-3">
+                    <div>
+                        <label class="text-xs text-gray-500 uppercase">Latitude</label>
+                        <input type="number" step="any" id="latInput" name="lat" value="{{ station.lat if station else '' }}" class="w-full border p-2 rounded bg-white" required>
+                    </div>
+                    <div>
+                        <label class="text-xs text-gray-500 uppercase">Longitude</label>
+                        <input type="number" step="any" id="lngInput" name="lng" value="{{ station.lng if station else '' }}" class="w-full border p-2 rounded bg-white" required>
+                    </div>
+                </div>
+
+                <p class="text-xs text-gray-500 mb-2">Click on the map below to set the location automatically.</p>
+                
+                <div id="pickerMap" class="w-full h-64 rounded border border-gray-300 shadow-inner"></div>
+            </div>
+        </div>
+
+        <div class="mt-6 flex justify-end gap-3">
+            <a href="/stations" class="px-4 py-2 text-gray-500 hover:bg-gray-100 rounded">Cancel</a>
+            <button type="submit" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">Save Station</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    let map;
+    let marker;
+
+    function initMap() {
+        // Determine Initial Center
+        // Default to Kent
+        const initialLat = parseFloat(document.getElementById('latInput').value) || 41.15;
+        const initialLng = parseFloat(document.getElementById('lngInput').value) || -81.35;
+        const initialPos = { lat: initialLat, lng: initialLng };
+
+        // Initialize Map
+        map = new google.maps.Map(document.getElementById("pickerMap"), {
+            zoom: 12,
+            center: initialPos,
+            streetViewControl: false,
+            mapTypeControl: false
+        });
+
+        // Place Initial Marker (only if we have values)
+        if (document.getElementById('latInput').value) {
+            placeMarker(initialPos);
+        }
+
+        // Add Click Listener
+        map.addListener("click", (e) => {
+            const clickedPos = {
+                lat: e.latLng.lat(),
+                lng: e.latLng.lng()
+            };
+            
+            // Update Inputs
+            document.getElementById('latInput').value = clickedPos.lat.toFixed(6);
+            document.getElementById('lngInput').value = clickedPos.lng.toFixed(6);
+
+            // Update Visual Marker
+            placeMarker(clickedPos);
+        });
+    }
+
+    function placeMarker(location) {
+        // Remove old marker if exists
+        if (marker) {
+            marker.setMap(null);
+        }
+        // Add new marker
+        marker = new google.maps.Marker({
+            position: location,
+            map: map,
+            animation: google.maps.Animation.DROP
+        });
+        map.panTo(location);
+    }
+</script>
+
+<script async
+    src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_key }}&callback=initMap">
+</script>
+{% endblock %}

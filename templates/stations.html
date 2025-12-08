@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <h2 class="text-2xl font-bold">Manage Stations</h2>
+    <a href="/stations/add" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">+ Add Station</a>
+</div>
+
+<div class="bg-white shadow-md rounded-lg overflow-hidden">
+    <table class="w-full text-left border-collapse">
+        <thead class="bg-slate-100">
+            <tr>
+                <th class="p-4 border-b">Name</th>
+                <th class="p-4 border-b">Address</th>
+                <th class="p-4 border-b">Coordinates</th>
+                <th class="p-4 border-b text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for station in stations %}
+            <tr class="hover:bg-slate-50 border-b">
+                <td class="p-4 font-semibold">{{ station.name }}</td>
+                <td class="p-4 text-gray-600">{{ station.address }}</td>
+                <td class="p-4 text-sm text-gray-500">{{ station.lat }}, {{ station.lng }}</td>
+                <td class="p-4 flex justify-end gap-2">
+                    <a href="/stations/edit/{{ station._id|str }}" class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded hover:bg-yellow-200">Edit</a>
+                    <form action="/stations/delete/{{ station._id|str }}" method="POST" onsubmit="return confirm('Delete this station?');">
+                        <button type="submit" class="bg-red-100 text-red-700 px-3 py-1 rounded hover:bg-red-200">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

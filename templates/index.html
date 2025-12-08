@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    #map { height: 500px; width: 100%; border-radius: 0.5rem; }
+    .stat-list::-webkit-scrollbar { width: 4px; }
+    .stat-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+</style>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    
+    <div class="lg:col-span-2 space-y-6">
+        <div class="bg-white p-4 rounded-xl shadow-md">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-xl font-bold">Live Gas Prices</h2>
+                <span class="text-sm text-gray-500">Map updates live</span>
+            </div>
+            <div id="map"></div>
+            <p class="text-sm text-gray-500 mt-2">Click on a marker to view details or log a new price.</p>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-md">
+            <h2 class="text-xl font-bold mb-4 border-b pb-2">Market Overview (Today)</h2>
+            <div id="statsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <p class="text-gray-500 italic">Loading statistics...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="space-y-6">
+        <div class="bg-white p-4 rounded-xl shadow-md">
+            <h2 class="text-xl font-bold mb-4">30-Day Trend</h2>
+            <div class="relative h-64 w-full">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <div class="bg-blue-50 p-6 rounded-xl shadow-md border border-blue-100">
+            <h3 class="font-bold text-blue-800 text-lg mb-2">Quick Actions</h3>
+            <div class="flex flex-col gap-3">
+                <a href="/stations/add" class="w-full text-center bg-white text-blue-600 border border-blue-200 py-2 rounded-lg font-semibold hover:bg-blue-100 transition">
+                    + Add New Station
+                </a>
+                <a href="/prices/add" class="w-full text-center bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition">
+                    $ Log Gas Price
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let map;
+    let markers = [];
+    let trendChart;
+
+    // --- GOOGLE MAPS INIT ---
+    function initMap() {
+        const sf = { lat: 41.15, lng: -81.35 };
+        map = new google.maps.Map(document.getElementById("map"), {
+            zoom: 10, center: sf,
+            styles: [{ "featureType": "poi", "stylers": [{ "visibility": "off" }] }]
+        });
+        loadStations();
+    }
+
+    // --- LOAD MAP DATA & STATS ---
+    async function loadStations() {
+        try {
+            const res = await fetch('/api/stations');
+            const stations = await res.json();
+            
+            // Plot Map Markers
+            plotMarkers(stations);
+
+            // Calculate and Render Detailed Stats
+            calculateAndRenderStats(stations);
+
+        } catch (error) {
+            console.error("Failed to load stations:", error);
+        }
+    }
+
+    function plotMarkers(stations) {
+        markers.forEach(m => m.setMap(null));
+        markers = [];
+
+        stations.forEach(station => {
+            const marker = new google.maps.Marker({
+                position: { lat: station.lat, lng: station.lng },
+                map: map,
+                title: station.name,
+                label: {
+                    text: station.marker_price > 0 ? `$${station.marker_price.toFixed(2)}` : "?",
+                    color: "white", fontWeight: "bold"
+                }
+            });
+
+            // Build InfoWindow Content
+            let priceListHtml = '';
+            const gradesOrder = ['Regular (87)', 'Midgrade (89)', 'Premium (91)', 'Diesel'];
+            
+            if (Object.keys(station.prices).length > 0) {
+                priceListHtml += '<div class="bg-slate-50 p-2 rounded mb-3 border border-slate-100">';
+                gradesOrder.forEach(grade => {
+                    if (station.prices[grade]) {
+                        let colorClass = 'text-gray-700';
+                        if(grade.includes('Diesel')) colorClass = 'text-slate-600 font-bold';
+                        if(grade.includes('Premium')) colorClass = 'text-red-600';
+                        if(grade.includes('Regular')) colorClass = 'text-green-600';
+
+                        priceListHtml += `
+                            <div class="flex justify-between items-center py-1 border-b border-slate-200 last:border-0">
+                                <span class="text-xs text-gray-500 font-medium">${grade}</span>
+                                <span class="text-sm font-bold font-mono ${colorClass}">
+                                    $${station.prices[grade].toFixed(2)}
+                                </span>
+                            </div>`;
+                    }
+                });
+                priceListHtml += '</div>';
+            } else {
+                priceListHtml = '<p class="text-xs text-gray-400 italic mb-3">No prices reported yet.</p>';
+            }
+
+            const contentString = `
+                <div class="p-1 min-w-[220px]">
+                    <h3 class="font-bold text-lg leading-tight text-blue-800">${station.name}</h3>
+                    <p class="text-gray-500 text-xs mb-3 truncate">${station.address}</p>
+                    ${priceListHtml}
+                    <a href="/prices/add" class="block w-full text-center bg-blue-600 text-white text-xs font-semibold px-3 py-2 rounded hover:bg-blue-700 transition shadow-sm">Update Prices</a>
+                </div>`;
+
+            const infoWindow = new google.maps.InfoWindow({ content: contentString });
+            marker.addListener("click", () => { infoWindow.open(map, marker); });
+            markers.push(marker);
+        });
+    }
+
+    // --- STATS LOGIC ---
+    function calculateAndRenderStats(stations) {
+        const grades = ['Regular (87)', 'Midgrade (89)', 'Premium (91)', 'Diesel'];
+        
+        // Initialize stats structure
+        let stats = {};
+        grades.forEach(g => {
+            stats[g] = { 
+                sum: 0, count: 0, 
+                min: Infinity, minStations: [], 
+                max: -Infinity, maxStations: [] 
+            };
+        });
+
+        //Process Data
+        stations.forEach(s => {
+            for (const [grade, price] of Object.entries(s.prices)) {
+                if (stats[grade]) {
+                    // Avg calc prep
+                    stats[grade].sum += price;
+                    stats[grade].count++;
+
+                    // Min Logic
+                    if (price < stats[grade].min) {
+                        stats[grade].min = price;
+                        stats[grade].minStations = [s]; 
+                    } else if (price === stats[grade].min) {
+                        stats[grade].minStations.push(s);
+                    }
+
+                    // Max Logic
+                    if (price > stats[grade].max) {
+                        stats[grade].max = price;
+                        stats[grade].maxStations = [s]; 
+                    } else if (price === stats[grade].max) {
+                        stats[grade].maxStations.push(s);
+                    }
+                }
+            }
+        });
+
+        //Render HTML
+        const container = document.getElementById('statsContainer');
+        container.innerHTML = '';
+
+        grades.forEach(grade => {
+            const data = stats[grade];
+            
+            if (data.count === 0) return;
+
+            const avg = (data.sum / data.count).toFixed(2);
+            
+            // Define colors per grade
+            let borderColor = 'border-gray-200';
+            let titleColor = 'text-gray-700';
+            let badgeColor = 'bg-gray-100 text-gray-800';
+            
+            if(grade.includes('Regular')) { borderColor='border-green-200'; titleColor='text-green-800'; badgeColor='bg-green-100 text-green-800'; }
+            if(grade.includes('Midgrade')) { borderColor='border-blue-200'; titleColor='text-blue-800'; badgeColor='bg-blue-100 text-blue-800'; }
+            if(grade.includes('Premium')) { borderColor='border-red-200'; titleColor='text-red-800'; badgeColor='bg-red-100 text-red-800'; }
+            if(grade.includes('Diesel')) { borderColor='border-slate-400'; titleColor='text-slate-800'; badgeColor='bg-slate-200 text-slate-800'; }
+
+            const cardHtml = `
+                <div class="border ${borderColor} rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition">
+                    <div class="flex justify-between items-start mb-3">
+                        <h3 class="font-bold ${titleColor} text-lg">${grade}</h3>
+                        <span class="${badgeColor} text-xs px-2 py-1 rounded font-bold">Avg: $${avg}</span>
+                    </div>
+
+                    <div class="space-y-3 text-sm">
+                        <div class="bg-green-50 p-2 rounded border border-green-100">
+                            <div class="flex justify-between text-green-800 font-bold border-b border-green-200 pb-1 mb-1">
+                                <span>Lowest</span>
+                                <span>$${data.min.toFixed(2)}</span>
+                            </div>
+                            <ul class="stat-list max-h-24 overflow-y-auto space-y-1">
+                                ${data.minStations.map(s => `
+                                    <li class="text-xs text-green-700">
+                                        <span class="font-semibold block">${s.name}</span>
+                                        <span class="text-green-600 opacity-75">${s.address}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+
+                        <div class="bg-red-50 p-2 rounded border border-red-100">
+                            <div class="flex justify-between text-red-800 font-bold border-b border-red-200 pb-1 mb-1">
+                                <span>Highest</span>
+                                <span>$${data.max.toFixed(2)}</span>
+                            </div>
+                            <ul class="stat-list max-h-24 overflow-y-auto space-y-1">
+                                ${data.maxStations.map(s => `
+                                    <li class="text-xs text-red-700">
+                                        <span class="font-semibold block">${s.name}</span>
+                                        <span class="text-red-600 opacity-75">${s.address}</span>
+                                    </li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += cardHtml;
+        });
+
+        if(container.innerHTML === '') {
+            container.innerHTML = '<p class="text-gray-400 p-4">No price data available.</p>';
+        }
+    }
+
+    // --- LOAD TREND CHARTS ---
+    async function loadTrends() {
+        try {
+            const res = await fetch('/api/trends');
+            const data = await res.json();
+            if (!data.labels || data.labels.length === 0) return;
+
+            const ctx = document.getElementById('trendChart').getContext('2d');
+            if(trendChart) trendChart.destroy();
+
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        { label: 'Regular (87)', data: data.datasets['Regular (87)'], borderColor: 'rgb(34, 197, 94)', backgroundColor: 'rgba(34, 197, 94, 0.1)', tension: 0.3, spanGaps: true },
+                        { label: 'Midgrade (89)', data: data.datasets['Midgrade (89)'], borderColor: 'rgb(59, 130, 246)', backgroundColor: 'rgba(59, 130, 246, 0.1)', tension: 0.3, spanGaps: true },
+                        { label: 'Premium (91)', data: data.datasets['Premium (91)'], borderColor: 'rgb(239, 68, 68)', backgroundColor: 'rgba(239, 68, 68, 0.1)', tension: 0.3, spanGaps: true },
+                        { label: 'Diesel', data: data.datasets['Diesel'], borderColor: 'rgb(75, 85, 99)', backgroundColor: 'rgba(75, 85, 99, 0.1)', borderDash: [5, 5], tension: 0.3, spanGaps: true }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: { y: { beginAtZero: false } }
+                }
+            });
+        } catch (error) { console.error("Failed to load trends:", error); }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadTrends);
+
+</script>
+
+<script async
+    src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_key }}&callback=initMap">
+</script>
+{% endblock %}

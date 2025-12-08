@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <h2 class="text-2xl font-bold">Price Log</h2>
+    <a href="/prices/add" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition">+ Add Price Entry</a>
+</div>
+
+<div class="bg-white shadow-md rounded-lg overflow-hidden">
+    <table class="w-full text-left border-collapse">
+        <thead class="bg-slate-100">
+            <tr>
+                <th class="p-4 border-b">Date</th>
+                <th class="p-4 border-b">Station</th>
+                <th class="p-4 border-b">Grade</th>
+                <th class="p-4 border-b">Price</th>
+                <th class="p-4 border-b text-right">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for price in prices %}
+            <tr class="hover:bg-slate-50 border-b">
+                <td class="p-4 text-sm text-gray-500">{{ price.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td class="p-4 font-semibold">{{ price.station_name }}</td>
+                <td class="p-4">
+                    <span class="px-2 py-1 rounded text-xs font-bold
+                        {% if 'Diesel' in price.grade %} bg-gray-200 text-gray-700 
+                        {% elif '91' in price.grade %} bg-red-100 text-red-700
+                        {% else %} bg-green-100 text-green-700 {% endif %}">
+                        {{ price.grade }}
+                    </span>
+                </td>
+                <td class="p-4 font-mono font-bold">${{ "%.2f"|format(price.price) }}</td>
+                <td class="p-4 flex justify-end gap-2">
+                    <a href="/prices/edit/{{ price._id|str }}" class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded hover:bg-yellow-200">Edit</a>
+                    <form action="/prices/delete/{{ price._id|str }}" method="POST" onsubmit="return confirm('Delete this price entry?');">
+                        <button type="submit" class="bg-red-100 text-red-700 px-3 py-1 rounded hover:bg-red-200">Delete</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

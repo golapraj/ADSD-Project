@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-lg mx-auto bg-white p-8 rounded-xl shadow-md">
+    <h2 class="text-2xl font-bold mb-6">
+        {% if price %} Edit Price Entry {% else %} Log New Price {% endif %}
+    </h2>
+
+    <form method="POST" action="{{ request.path }}">
+        <div class="space-y-4">
+            
+            <div>
+                <label class="block text-sm font-bold mb-1">Date & Time</label>
+                <input type="datetime-local" name="timestamp" 
+                    value="{% if price %}{{ price.timestamp.strftime('%Y-%m-%dT%H:%M') }}{% else %}{{ default_time }}{% endif %}" 
+                    class="w-full border p-2 rounded bg-gray-50" required>
+            </div>
+
+            <div>
+                <label class="block text-sm font-bold mb-1">Station</label>
+                <select name="station_id" class="w-full border p-2 rounded bg-white" required>
+                    <option value="" disabled {% if not price %}selected{% endif %}>Select a Station...</option>
+                    {% for s in stations %}
+                        <option value="{{ s._id|str }}" 
+                            {% if price and price.station_id|str == s._id|str %} selected {% endif %}>
+                            {{ s.name }} ({{ s.address }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-bold mb-1">Fuel Grade</label>
+                <select name="grade" class="w-full border p-2 rounded bg-white" required>
+                    <option value="Regular (87)" {% if price and price.grade == 'Regular (87)' %} selected {% endif %}>Regular (87)</option>
+                    <option value="Midgrade (89)" {% if price and price.grade == 'Midgrade (89)' %} selected {% endif %}>Midgrade (89)</option>
+                    <option value="Premium (91)" {% if price and price.grade == 'Premium (91)' %} selected {% endif %}>Premium (91)</option>
+                    <option value="Diesel" {% if price and price.grade == 'Diesel' %} selected {% endif %}>Diesel</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-bold mb-1">Price ($)</label>
+                <input type="number" step="0.01" name="price" 
+                       value="{{ price.price if price else '' }}" 
+                       class="w-full border p-2 rounded" placeholder="4.50" required>
+            </div>
+        </div>
+
+        <div class="mt-6 flex justify-end gap-3">
+            <a href="/prices" class="px-4 py-2 text-gray-500 hover:bg-gray-100 rounded">Cancel</a>
+            <button type="submit" class="px-6 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+                {% if price %} Update {% else %} Save {% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
