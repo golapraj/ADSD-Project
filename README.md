@@ -40,7 +40,7 @@ Chart.js (Data Visualization)
 │   └── price_form.html     # Add/Edit price form
 ├── README.md
 └── test_app.py
-
+```
 ## Installation & Setup
 Clone the repository
 cd gastracker
