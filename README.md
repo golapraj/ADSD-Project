@@ -2,23 +2,23 @@
 # GasTracker
 GasTracker is a full-stack web application designed to help users monitor, track, and visualize fuel prices across various service stations. It features a real-time geospatial dashboard, detailed market statistics, and historical price trend analysis.
 
-***Features***
-Interactive Dashboard:
+## Features
+### Interactive Dashboard:
 Live Map: Visualize gas stations on a Google Map with markers displaying current prices.
 Market Overview: Auto-calculated statistics showing the lowest, highest, and average prices for the day across all fuel grades.
 Price Trends: Dynamic 30-day line chart visualizing price fluctuations for Regular, Midgrade, Premium, and Diesel.
 
-Station Management:
+### Station Management:
 Add, edit, and delete gas stations.
 Interactive Coordinate Picker: Click on a map to automatically fill in station latitude and longitude during creation.
 
-Price Logging:
+### Price Logging:
 Log price entries for specific stations and fuel grades.
 Support for 4 major fuel types: Regular (87), Midgrade (89), Premium (91), and Diesel.
 
 Responsive Design: Built with Tailwind CSS for a clean, mobile-friendly interface.
 
-***Tech Stack***
+## Tech Stack
 Backend: Python 3, Flask
 Database: MongoDB (Atlas), PyMongo
 Frontend: HTML5, Jinja2 Templates, JavaScript
@@ -28,7 +28,7 @@ APIs & Libraries:
 Google Maps JavaScript API (Mapping & Geocoding)
 Chart.js (Data Visualization)
 
-***Project Structure***
+## Project Structure
 ├── app.py                  # Main Flask application and API routes
 ├── templates/              # Jinja2 HTML templates
 │   ├── base.html           # Master layout
@@ -41,7 +41,7 @@ Chart.js (Data Visualization)
 └── test_app.py
 
 
-***Installation & Setup***
+## Installation & Setup
 Clone the repository
 cd gastracker
 Install Dependencies
@@ -55,7 +55,7 @@ Run the Application
 python app.py
 
 
-***Access the App***
+## Access the App
 Open your browser and navigate to: http://127.0.0.1:5000
 
 API Endpoints
@@ -67,6 +67,6 @@ Returns JSON data aggregating the last 30 days of price history, grouped by date
 
 
 
-***License***
+## License
 
 This project is open-source and available under the MIT License.
