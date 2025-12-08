@@ -16,7 +16,7 @@ Interactive Coordinate Picker: Click on a map to automatically fill in station l
 Log price entries for specific stations and fuel grades.
 Support for 4 major fuel types: Regular (87), Midgrade (89), Premium (91), and Diesel.
 
-Responsive Design: Built with Tailwind CSS for a clean, mobile-friendly interface.
+### Responsive Design: Built with Tailwind CSS for a clean, mobile-friendly interface.
 
 ## Tech Stack
 Backend: Python 3, Flask
@@ -29,6 +29,7 @@ Google Maps JavaScript API (Mapping & Geocoding)
 Chart.js (Data Visualization)
 
 ## Project Structure
+```text
 ├── app.py                  # Main Flask application and API routes
 ├── templates/              # Jinja2 HTML templates
 │   ├── base.html           # Master layout
@@ -39,7 +40,7 @@ Chart.js (Data Visualization)
 │   └── price_form.html     # Add/Edit price form
 ├── README.md
 └── test_app.py
-
+```text
 
 ## Installation & Setup
 Clone the repository
