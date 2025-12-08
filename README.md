@@ -1,5 +1,5 @@
 ![Project Screenshot](./outputs/index.png)
-***GasTracker***
+# GasTracker
 GasTracker is a full-stack web application designed to help users monitor, track, and visualize fuel prices across various service stations. It features a real-time geospatial dashboard, detailed market statistics, and historical price trend analysis.
 
 ***Features***
